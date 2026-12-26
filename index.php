@@ -1,10 +1,35 @@
 <?php
+session_start();
+
+// Inisialisasi jadwal contoh jika sesi masih kosong
+if (!isset($_SESSION['jadwal'])) {
+    $_SESSION['jadwal'] = [
+        [
+            'nama'        => 'Ludia Kusuma Wijayanti',
+            'nim'         => 'A12.2025.07328',
+            'ruangan'     => 'Ruang Diskusi A',
+            'tanggal'     => '2026-12-21',
+            'jam_mulai'   => 10,
+            'jam_selesai' => 12
+        ],
+        [
+            'nama'        => 'Vania Fitra Dwi Ramadhani',
+            'nim'         => 'A12.2025.07325',
+            'ruangan'     => 'Lab Mini',
+            'tanggal'     => '2026-12-21',
+            'jam_mulai'   => 13,
+            'jam_selesai' => 15
+        ]
+    ];
+}
+
 // Tangkap pesan sukses atau error dari proses.php
-$status = $_GET['status'] ?? '';
-$pesan  = $_GET['pesan'] ?? '';
+$status     = $_GET['status'] ?? '';
+$pesan      = $_GET['pesan'] ?? '';
+$jadwalList = $_SESSION['jadwal'];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,10 +39,11 @@ $pesan  = $_GET['pesan'] ?? '';
 <body>
     <header>
         <h1>Sistem Reservasi Ruang Diskusi</h1>
-        <p>Ajukan peminjaman ruang diskusi kampus.</p>
+        <p>Ajukan peminjaman ruang diskusi kampus secara cepat dan cek jadwal kosong otomatis.</p>
     </header>
 
-    <main class="container" style="max-width: 550px;">
+    <main class="container">
+        <!-- Kolom Kiri: Form Peminjaman -->
         <section class="card">
             <h2>Form Peminjaman</h2>
 
@@ -58,6 +84,39 @@ $pesan  = $_GET['pesan'] ?? '';
 
                 <button type="submit">Ajukan Reservasi</button>
             </form>
+        </section>
+
+        <!-- Kolom Kanan: Daftar Jadwal Terkonfirmasi -->
+        <section class="card">
+            <div class="header-jadwal">
+                <h2>Daftar Jadwal Terkonfirmasi</h2>
+                <form action="proses.php" method="post" onsubmit="return confirm('Reset semua jadwal ke kondisi awal?');">
+                    <input type="hidden" name="aksi" value="reset">
+                    <button type="submit" class="btn-reset">Reset Jadwal</button>
+                </form>
+            </div>
+
+            <?php if (empty($jadwalList)): ?>
+                <p class="kosong">Belum ada jadwal yang terkonfirmasi.</p>
+            <?php else: ?>
+                <div class="list-jadwal">
+                    <?php foreach ($jadwalList as $item): ?>
+                        <div class="item-jadwal">
+                            <div class="item-top">
+                                <strong><?= htmlspecialchars($item['ruangan']) ?></strong>
+                                <span class="badge">Terkonfirmasi</span>
+                            </div>
+                            <p class="item-info">
+                                <?= htmlspecialchars($item['tanggal']) ?> | 
+                                <?= sprintf('%02d:00', $item['jam_mulai']) ?> - <?= sprintf('%02d:00', $item['jam_selesai']) ?>
+                            </p>
+                            <p class="item-peminjam">
+                                Peminjam: <?= htmlspecialchars($item['nama']) ?> (<?= htmlspecialchars($item['nim']) ?>)
+                            </p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </section>
     </main>
 

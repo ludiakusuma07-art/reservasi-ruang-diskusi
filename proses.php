@@ -1,8 +1,17 @@
 <?php
+session_start();
+
 // Pastikan hanya menerima metode POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     die('Metode tidak diizinkan. Gunakan POST dari halaman form.');
+}
+
+// Fitur Reset Jadwal (untuk demo/pengujian)
+if (($_POST['aksi'] ?? '') === 'reset') {
+    unset($_SESSION['jadwal']);
+    header('Location: index.php?status=sukses&pesan=' . urlencode('Daftar jadwal berhasil direset ke data awal.'));
+    exit;
 }
 
 // 1. Ambil dan sanitasi data dari $_POST
@@ -30,24 +39,13 @@ if ($jamMulai < 8 || $jamSelesai > 21) {
     exit;
 }
 
-// 3. Jadwal contoh untuk pengecekan bentrok sementara (Minggu 2)
-$jadwalList = [
-    [
-        'ruangan'     => 'Ruang Diskusi A',
-        'tanggal'     => '2026-12-21',
-        'jam_mulai'   => 10,
-        'jam_selesai' => 12
-    ],
-    [
-        'ruangan'     => 'Lab Mini',
-        'tanggal'     => '2026-12-21',
-        'jam_mulai'   => 13,
-        'jam_selesai' => 15
-    ]
-];
+// Pastikan session jadwal tersedia
+if (!isset($_SESSION['jadwal'])) {
+    $_SESSION['jadwal'] = [];
+}
 
-// 4. Cek jadwal bentrok
-foreach ($jadwalList as $item) {
+// 3. Cek jadwal bentrok
+foreach ($_SESSION['jadwal'] as $item) {
     if ($item['ruangan'] === $ruangan && $item['tanggal'] === $tanggal) {
         if ($jamMulai < $item['jam_selesai'] && $jamSelesai > $item['jam_mulai']) {
             $pesanBentrok = "Gagal! $ruangan sudah dipesan pada $tanggal pukul " .
@@ -59,6 +57,15 @@ foreach ($jadwalList as $item) {
     }
 }
 
-// 5. Jika aman, tampilkan pesan berhasil
+// 4. Simpan ke session jika aman
+$_SESSION['jadwal'][] = [
+    'nama'        => $nama,
+    'nim'         => $nim,
+    'ruangan'     => $ruangan,
+    'tanggal'     => $tanggal,
+    'jam_mulai'   => $jamMulai,
+    'jam_selesai' => $jamSelesai
+];
+
 header('Location: index.php?status=sukses&pesan=' . urlencode("Reservasi $ruangan berhasil untuk $nama ($nim)! Jadwal: " . sprintf('%02d:00', $jamMulai) . "-" . sprintf('%02d:00', $jamSelesai) . "."));
 exit;
